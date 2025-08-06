@@ -1,9 +1,21 @@
 
+import { db } from '../db';
+import { blogPostsTable } from '../db/schema';
 import { type BlogPost } from '../schema';
+import { eq, desc } from 'drizzle-orm';
 
 export async function getRecentBlogPosts(limit: number = 3): Promise<BlogPost[]> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is fetching the most recent published blog posts from the database.
-    // This will be used to display a limited number of recent blog previews on the homepage.
-    return [];
+  try {
+    const results = await db.select()
+      .from(blogPostsTable)
+      .where(eq(blogPostsTable.published, true))
+      .orderBy(desc(blogPostsTable.created_at))
+      .limit(limit)
+      .execute();
+
+    return results;
+  } catch (error) {
+    console.error('Failed to fetch recent blog posts:', error);
+    throw error;
+  }
 }

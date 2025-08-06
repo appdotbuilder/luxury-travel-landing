@@ -1,21 +1,45 @@
 
+import { db } from '../db';
+import { travelDealsTable, destinationsTable } from '../db/schema';
 import { type CreateTravelDealInput, type TravelDeal } from '../schema';
+import { eq } from 'drizzle-orm';
 
-export async function createTravelDeal(input: CreateTravelDealInput): Promise<TravelDeal> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is creating a new travel deal and persisting it in the database.
-    // This will be used by administrators to add new travel packages to the deals section.
-    return Promise.resolve({
-        id: 0, // Placeholder ID
+export const createTravelDeal = async (input: CreateTravelDealInput): Promise<TravelDeal> => {
+  try {
+    // Verify destination exists to prevent foreign key constraint violation
+    const destination = await db.select()
+      .from(destinationsTable)
+      .where(eq(destinationsTable.id, input.destination_id))
+      .execute();
+
+    if (destination.length === 0) {
+      throw new Error(`Destination with ID ${input.destination_id} not found`);
+    }
+
+    // Insert travel deal record
+    const result = await db.insert(travelDealsTable)
+      .values({
         title: input.title,
         description: input.description,
         image_url: input.image_url,
-        price: input.price,
-        original_price: input.original_price,
+        price: input.price.toString(), // Convert number to string for numeric column
+        original_price: input.original_price?.toString() || null, // Handle nullable numeric
         destination_id: input.destination_id,
         duration_days: input.duration_days,
-        active: input.active,
-        created_at: new Date(),
-        updated_at: new Date()
-    } as TravelDeal);
-}
+        active: input.active
+      })
+      .returning()
+      .execute();
+
+    // Convert numeric fields back to numbers before returning
+    const travelDeal = result[0];
+    return {
+      ...travelDeal,
+      price: parseFloat(travelDeal.price), // Convert string back to number
+      original_price: travelDeal.original_price ? parseFloat(travelDeal.original_price) : null
+    };
+  } catch (error) {
+    console.error('Travel deal creation failed:', error);
+    throw error;
+  }
+};

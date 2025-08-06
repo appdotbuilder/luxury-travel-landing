@@ -1,7 +1,17 @@
 
+import { db } from '../db';
+import { testimonialsTable } from '../db/schema';
+import { eq } from 'drizzle-orm';
+
 export async function deleteTestimonial(id: number): Promise<{ success: boolean }> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is deleting a testimonial from the database.
-    // This will be used by administrators to remove inappropriate or outdated testimonials.
-    return Promise.resolve({ success: true });
+  try {
+    const result = await db.delete(testimonialsTable)
+      .where(eq(testimonialsTable.id, id))
+      .execute();
+
+    return { success: true };
+  } catch (error) {
+    console.error('Testimonial deletion failed:', error);
+    throw error;
+  }
 }

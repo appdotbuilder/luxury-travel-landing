@@ -1,9 +1,22 @@
 
+import { db } from '../db';
+import { testimonialsTable } from '../db/schema';
 import { type Testimonial } from '../schema';
+import { eq, desc } from 'drizzle-orm';
 
-export async function getTestimonials(): Promise<Testimonial[]> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is fetching all active testimonials from the database.
-    // This will be used to display customer reviews in the testimonials section on the homepage.
-    return [];
-}
+export const getTestimonials = async (): Promise<Testimonial[]> => {
+  try {
+    // Fetch all active testimonials, ordered by creation date (newest first)
+    const results = await db.select()
+      .from(testimonialsTable)
+      .where(eq(testimonialsTable.active, true))
+      .orderBy(desc(testimonialsTable.created_at))
+      .execute();
+
+    // Return testimonials (no numeric conversion needed for this table)
+    return results;
+  } catch (error) {
+    console.error('Failed to fetch testimonials:', error);
+    throw error;
+  }
+};

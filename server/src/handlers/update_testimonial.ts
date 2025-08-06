@@ -1,19 +1,32 @@
 
+import { db } from '../db';
+import { testimonialsTable } from '../db/schema';
 import { type UpdateTestimonialInput, type Testimonial } from '../schema';
+import { eq } from 'drizzle-orm';
 
-export async function updateTestimonial(input: UpdateTestimonialInput): Promise<Testimonial> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is updating an existing testimonial in the database.
-    // This will be used by administrators to modify customer reviews and their visibility.
-    return Promise.resolve({
-        id: input.id,
-        user_name: input.user_name || 'Updated User',
-        user_avatar: input.user_avatar || null,
-        content: input.content || 'Updated testimonial content',
-        rating: input.rating || 5,
-        location: input.location || null,
-        active: input.active !== undefined ? input.active : true,
-        created_at: new Date(),
+export const updateTestimonial = async (input: UpdateTestimonialInput): Promise<Testimonial> => {
+  try {
+    const result = await db.update(testimonialsTable)
+      .set({
+        ...(input.user_name && { user_name: input.user_name }),
+        ...(input.user_avatar !== undefined && { user_avatar: input.user_avatar }),
+        ...(input.content && { content: input.content }),
+        ...(input.rating && { rating: input.rating }),
+        ...(input.location !== undefined && { location: input.location }),
+        ...(input.active !== undefined && { active: input.active }),
         updated_at: new Date()
-    } as Testimonial);
-}
+      })
+      .where(eq(testimonialsTable.id, input.id))
+      .returning()
+      .execute();
+
+    if (result.length === 0) {
+      throw new Error(`Testimonial with id ${input.id} not found`);
+    }
+
+    return result[0];
+  } catch (error) {
+    console.error('Testimonial update failed:', error);
+    throw error;
+  }
+};

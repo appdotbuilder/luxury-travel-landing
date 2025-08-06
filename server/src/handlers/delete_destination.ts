@@ -1,7 +1,17 @@
 
+import { db } from '../db';
+import { destinationsTable } from '../db/schema';
+import { eq } from 'drizzle-orm';
+
 export async function deleteDestination(id: number): Promise<{ success: boolean }> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is deleting a destination from the database.
-    // This will be used by administrators to remove destinations that are no longer offered.
-    return Promise.resolve({ success: true });
+  try {
+    const result = await db.delete(destinationsTable)
+      .where(eq(destinationsTable.id, id))
+      .execute();
+
+    return { success: true };
+  } catch (error) {
+    console.error('Destination deletion failed:', error);
+    throw error;
+  }
 }

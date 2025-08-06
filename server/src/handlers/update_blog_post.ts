@@ -1,20 +1,58 @@
 
+import { db } from '../db';
+import { blogPostsTable } from '../db/schema';
 import { type UpdateBlogPostInput, type BlogPost } from '../schema';
+import { eq } from 'drizzle-orm';
 
-export async function updateBlogPost(input: UpdateBlogPostInput): Promise<BlogPost> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is updating an existing blog post in the database.
-    // This will be used by administrators to modify blog content and publication status.
-    return Promise.resolve({
-        id: input.id,
-        title: input.title || 'Updated Blog Post',
-        excerpt: input.excerpt || 'Updated excerpt',
-        content: input.content || 'Updated content',
-        thumbnail_url: input.thumbnail_url || 'https://example.com/thumbnail.jpg',
-        slug: input.slug || 'updated-blog-post',
-        author: input.author || 'Admin',
-        published: input.published !== undefined ? input.published : false,
-        created_at: new Date(),
-        updated_at: new Date()
-    } as BlogPost);
-}
+export const updateBlogPost = async (input: UpdateBlogPostInput): Promise<BlogPost> => {
+  try {
+    // Check if blog post exists
+    const existingPost = await db.select()
+      .from(blogPostsTable)
+      .where(eq(blogPostsTable.id, input.id))
+      .execute();
+
+    if (existingPost.length === 0) {
+      throw new Error(`Blog post with id ${input.id} not found`);
+    }
+
+    // Build update object with only provided fields
+    const updateData: any = {
+      updated_at: new Date()
+    };
+
+    if (input.title !== undefined) {
+      updateData.title = input.title;
+    }
+    if (input.excerpt !== undefined) {
+      updateData.excerpt = input.excerpt;
+    }
+    if (input.content !== undefined) {
+      updateData.content = input.content;
+    }
+    if (input.thumbnail_url !== undefined) {
+      updateData.thumbnail_url = input.thumbnail_url;
+    }
+    if (input.slug !== undefined) {
+      updateData.slug = input.slug;
+    }
+    if (input.author !== undefined) {
+      updateData.author = input.author;
+    }
+    if (input.published !== undefined) {
+      updateData.published = input.published;
+    }
+
+    // Update blog post record
+    const result = await db.update(blogPostsTable)
+      .set(updateData)
+      .where(eq(blogPostsTable.id, input.id))
+      .returning()
+      .execute();
+
+    return result[0];
+  } catch (error) {
+    console.error('Blog post update failed:', error);
+    throw error;
+  }
+};
